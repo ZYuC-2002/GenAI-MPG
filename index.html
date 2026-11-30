@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 記憶密碼轉換器 | Memorable Password Terminal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="scanlines antialiased selection:bg-emerald-500 selection:text-black">
+
+  <div class="max-w-4xl mx-auto px-4 py-8 sm:py-10">
+    <!-- Top Terminal Header -->
+    <header class="glow-border bg-[#0a140e]/90 rounded-t-xl px-5 py-4 flex flex-wrap items-center justify-between gap-3 border-b border-emerald-900/70">
+      <div class="flex items-center gap-3">
+        <div class="flex gap-1.5">
+          <span class="w-3 h-3 rounded-full bg-rose-500/80"></span>
+          <span class="w-3 h-3 rounded-full bg-amber-400/80"></span>
+          <span class="w-3 h-3 rounded-full bg-emerald-400/80"></span>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-emerald-400 glow-text tracking-wide flex items-center gap-2">
+            <span>&gt;_ AI 記憶密碼轉換器</span>
+            <span class="text-xs font-normal px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60">v2.0 ZERO-BACKEND</span>
+          </h1>
+          <p class="text-xs text-emerald-500/80 mt-0.5">Memorable Password Generator // Groq LLM + HIBP k-Anonymity + Entropy Audit</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 text-xs">
+        <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="text-emerald-300/90">RULE_SECRECY: LOCKED</span>
+      </div>
+    </header>
+
+    <!-- Main Console Body -->
+    <main class="glow-border border-t-0 bg-[#07100b]/95 rounded-b-xl p-5 sm:p-6 space-y-6">
+
+      <!-- Step 0: Groq API Key Bar -->
+      <section class="bg-[#0b1811] border border-emerald-900/80 rounded-lg p-3.5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2 text-xs text-emerald-300 font-semibold shrink-0">
+            <span class="text-emerald-400">[AUTH]</span>
+            <span>GROQ API KEY：</span>
+          </div>
+          <div class="flex flex-1 items-center gap-2">
+            <input
+              id="apiKeyInput"
+              type="password"
+              placeholder="貼上 gsk_ 開頭的 Groq API 金鑰..."
+              class="w-full bg-[#040906] border border-emerald-800/80 focus:border-emerald-400 focus:outline-none rounded px-3 py-1.5 text-xs text-emerald-200 placeholder-emerald-700"
+            />
+            <select
+              id="modelSelect"
+              title="選擇 Groq 模型"
+              class="bg-[#040906] border border-emerald-800/80 focus:border-emerald-400 focus:outline-none rounded px-2.5 py-1.5 text-xs text-emerald-300 shrink-0"
+            >
+              <option value="llama-3.3-70b-versatile">llama-3.3-70b</option>
+              <option value="llama-3.1-8b-instant">llama-3.1-8b</option>
+            </select>
+            <button
+              id="toggleKeyBtn"
+              type="button"
+              class="px-2.5 py-1.5 text-xs rounded border border-emerald-800 text-emerald-400 hover:bg-emerald-950 shrink-0"
+            >
+              顯示
+            </button>
+          </div>
+        </div>
+        <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-emerald-500/80">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input id="rememberKeyChk" type="checkbox" checked class="accent-emerald-500 rounded" />
+            <span>記住於此瀏覽器 (localStorage，不會上傳至任何第三方後端)</span>
+          </label>
+          <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline">
+            免費取得 Groq API Key ↗
+          </a>
+        </div>
+      </section>
+
+      <!-- Step 1: Context-Adaptive Control Panel -->
+      <section class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs sm:text-sm font-bold text-emerald-400 tracking-wider">
+            01 // 場景自適應控制盤 (CONTEXT-ADAPTIVE MODE)
+          </h2>
+          <span id="modeBadge" class="text-xs text-cyan-400">目前模式：標準均衡</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="modeSelector">
+          <button type="button" data-mode="standard" class="mode-btn active rounded-lg p-3 text-left">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-emerald-300">[ 標準均衡模式 ]</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-400">12-14 碼</span>
+            </div>
+            <p class="text-[11px] text-emerald-500/90 mt-1">日常網站通用，平衡高強度熵值與大腦記憶負荷。</p>
+          </button>
+
+          <button type="button" data-mode="bank" class="mode-btn rounded-lg p-3 text-left">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-amber-300">[ 銀行／金融高強度 ]</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950/70 text-amber-300">16-18 碼</span>
+            </div>
+            <p class="text-[11px] text-emerald-500/90 mt-1">強制 16 碼以上＋雙異質特殊符號，禁止連續數字。</p>
+          </button>
+
+          <button type="button" data-mode="mobile" class="mode-btn rounded-lg p-3 text-left">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-cyan-300">[ 手機／觸控友善 ]</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-950/70 text-cyan-300">易按符號</span>
+            </div>
+            <p class="text-[11px] text-emerald-500/90 mt-1">避開 ~ ^ \ { } 等冷門鍵位，僅用 @ # ! - _ ?。</p>
+          </button>
+        </div>
+      </section>
+
+      <!-- Step 2: Dual-Track Input & Regex Zero-Token Guardrail -->
+      <section class="space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-xs sm:text-sm font-bold text-emerald-400 tracking-wider">
+            02 // 雙軌記憶原料輸入 (DUAL-TRACK INPUT)
+          </h2>
+          <div class="flex gap-2 text-[11px]">
+            <button type="button" id="fillStoryBtn" class="px-2 py-0.5 rounded border border-emerald-800/80 text-emerald-400 hover:bg-emerald-950">
+              範例：故事句
+            </button>
+            <button type="button" id="fillKeywordBtn" class="px-2 py-0.5 rounded border border-emerald-800/80 text-emerald-400 hover:bg-emerald-950">
+              範例：關鍵字
+            </button>
+          </div>
+        </div>
+
+        <div class="relative">
+          <textarea
+            id="userInput"
+            rows="3"
+            placeholder="請依下列任一規範輸入：&#10;• 軌道一【故事記憶法】：輸入連續句子（不含逗點），如：我今天下午在台北喝了一杯焦糖瑪奇朵&#10;• 軌道二【關鍵字煉丹術】：以全形（、）或半形（,）逗點分隔多個詞彙，如：布丁狗、資安、2026、抹茶拿鐵"
+            class="w-full bg-[#040906] border border-emerald-700/80 focus:border-emerald-400 focus:outline-none rounded-lg p-3.5 text-sm text-emerald-100 placeholder-emerald-700/80 leading-relaxed"
+          ></textarea>
+        </div>
+
+        <!-- Live Regex Track Detector -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs bg-[#09150e] border border-emerald-900/70 rounded-md px-3 py-2">
+          <div id="trackIndicator" class="flex items-center gap-2 text-emerald-500">
+            <span>[SCANNER]</span>
+            <span>等待輸入... 前端 Regex 驗證層就緒（無效格式將直接攔截，消耗 0 Token）</span>
+          </div>
+          <span id="tokenGuardBadge" class="text-[11px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800/60">
+            0-TOKEN GUARD: ACTIVE
+          </span>
+        </div>
+
+        <!-- Alert Box for Blocked Inputs / Errors -->
+        <div id="alertBox" class="hidden rounded-lg p-3 text-xs border"></div>
+
+        <!-- Generate Button -->
+        <div class="pt-1">
+          <button
+            id="generateBtn"
+            type="button"
+            class="action-btn w-full py-3 px-5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-sm tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20"
+          >
+            <span>⚡ 啟動 AI 煉丹並執行資安驗證 (EXECUTE)</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Terminal Execution Log -->
+      <section class="bg-[#030705] border border-emerald-900/70 rounded-lg p-3">
+        <div class="flex items-center justify-between text-[11px] text-emerald-600 mb-1.5 border-b border-emerald-950 pb-1">
+          <span>SYSTEM EXECUTION LOG</span>
+          <button type="button" id="clearLogBtn" class="hover:text-emerald-400">清除日誌</button>
+        </div>
+        <div id="terminalLog" class="text-xs font-mono space-y-1 max-h-28 overflow-y-auto text-emerald-400/90">
+          <div>&gt; [READY] 系統初始化完成。Web Crypto API 與 Web Speech API 已就緒。</div>
+        </div>
+      </section>
+
+      <!-- Step 3: Output Dashboard (Hidden until generated) -->
+      <section id="resultSection" class="hidden space-y-5 pt-2 border-t border-emerald-800/70">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs sm:text-sm font-bold text-emerald-400 tracking-wider">
+            03 // 終端機加密成果與資安稽核報告 (OUTPUT DASHBOARD)
+          </h2>
+          <span id="appliedModeTag" class="text-xs px-2.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700"></span>
+        </div>
+
+        <!-- Generated Password Box -->
+        <div class="bg-[#030805] border-2 border-emerald-500/80 rounded-xl p-4 sm:p-5 shadow-[0_0_25px_rgba(0,255,102,0.12)]">
+          <div class="flex items-center justify-between text-xs text-emerald-500 mb-2">
+            <span>GENERATED HIGH-STRENGTH PASSWORD</span>
+            <span id="pwdLengthTag">LENGTH: --</span>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div
+              id="passwordDisplay"
+              class="font-mono text-xl sm:text-2xl font-bold text-emerald-300 glow-text tracking-wider break-all select-all bg-[#07120c] px-4 py-3 rounded-lg border border-emerald-800/80 flex-1"
+            >
+              --
+            </div>
+            <button
+              id="copyBtn"
+              type="button"
+              class="action-btn px-4 py-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-black font-bold text-xs shrink-0"
+            >
+              [ 一鍵複製密碼 ]
+            </button>
+          </div>
+
+          <!-- Quick Refinement & Voice Action Bar -->
+          <div class="mt-4 pt-3 border-t border-emerald-900/70 flex flex-wrap items-center gap-2.5">
+            <span class="text-[11px] text-emerald-500 mr-1">互動微調：</span>
+            <button
+              id="rerollSymbolsBtn"
+              type="button"
+              class="action-btn px-3 py-1.5 rounded border border-emerald-700 bg-emerald-950/60 hover:bg-emerald-900/70 text-emerald-300 text-xs"
+            >
+              [ 換一組符號 ]
+            </button>
+            <button
+              id="shortenBtn"
+              type="button"
+              class="action-btn px-3 py-1.5 rounded border border-cyan-700 bg-cyan-950/50 hover:bg-cyan-900/60 text-cyan-300 text-xs"
+            >
+              [ 精簡長度 ]
+            </button>
+            <button
+              id="speakTipBtn"
+              type="button"
+              class="action-btn px-3 py-1.5 rounded border border-amber-600/80 bg-amber-950/50 hover:bg-amber-900/60 text-amber-300 text-xs"
+            >
+              [ 🔊 語音朗讀口訣 ]
+            </button>
+          </div>
+        </div>
+
+        <!-- Zero-Backend Security Audit Cards (Entropy + HIBP) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Card A: Entropy & Crack Time -->
+          <div class="bg-[#0a160f] border border-emerald-800/80 rounded-xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-emerald-400">本地資訊熵評估 (ENTROPY)</span>
+              <span id="entropyRating" class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300">--</span>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <span id="entropyBits" class="text-xl font-bold text-white">-- bits</span>
+              <span id="crackTime" class="text-xs text-emerald-400">預估破解：--</span>
+            </div>
+            <div class="w-full h-2 bg-[#040906] rounded-full overflow-hidden border border-emerald-900">
+              <div id="entropyBar" class="h-full bg-emerald-400 transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <p id="poolDetails" class="text-[11px] text-emerald-500/85">字元池組成：--</p>
+          </div>
+
+          <!-- Card B: HIBP k-Anonymity Breach Check -->
+          <div class="bg-[#0a160f] border border-emerald-800/80 rounded-xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-cyan-400">HIBP 全球外洩庫匿名比對</span>
+              <span class="text-[10px] px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800/70">k-Anonymity</span>
+            </div>
+            <div id="hibpStatus" class="text-sm font-bold text-emerald-300">
+              檢查中...
+            </div>
+            <div class="text-[11px] text-emerald-500/90 space-y-0.5">
+              <div id="shaPrefixText">本地 SHA-1 雜湊前綴：--（完整密碼不離開瀏覽器）</div>
+              <div id="hibpDetailText">僅傳送前 5 碼至 Have I Been Pwned API 進行比對</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Memory Tip & Step-by-Step Explanation -->
+        <div class="grid grid-cols-1 gap-4">
+          <div class="bg-[#0b1811] border border-amber-700/60 rounded-xl p-4">
+            <div class="text-xs font-bold text-amber-400 mb-1.5 flex items-center gap-1.5">
+              <span>💡 專屬記憶口訣 (MEMORY TIP)</span>
+            </div>
+            <p id="memoryTipDisplay" class="text-sm text-amber-100 leading-relaxed">--</p>
+          </div>
+
+          <div class="bg-[#0a150f] border border-emerald-800/80 rounded-xl p-4">
+            <div class="text-xs font-bold text-emerald-400 mb-2 flex items-center justify-between">
+              <span>🔍 單次轉換推理脈絡 (LOCAL EXPLANATION)</span>
+              <span class="text-[10px] text-emerald-600">已過濾全局算法字典以防逆向工程</span>
+            </div>
+            <div id="explanationDisplay" class="text-xs sm:text-sm text-emerald-200/90 space-y-1.5 leading-relaxed">
+              --
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="text-center text-[11px] text-emerald-700 mt-5">
+      Static Web App Architecture for GitHub Pages // Zero Server Storage // Powered by Groq Llama-3 & Web Crypto API
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
