@@ -1,6 +1,8 @@
 // ==========================================
-// 1. 狀態管理與核心保密 System Prompt 封裝
+// 1. 狀態管理、固定模型鎖定與保密 System Prompt 封裝
 // ==========================================
+const FIXED_MODEL_ID = 'openai/gpt-oss-120b';
+
 let currentMode = 'standard';
 let lastValidInput = '';
 let lastTrackType = '';
@@ -43,7 +45,6 @@ const SECRET_SYSTEM_PROMPT = `你是一個專業的「AI 記憶密碼煉丹師�
 // 2. DOM 元素綁定與初始化
 // ==========================================
 const apiKeyInput = document.getElementById('apiKeyInput');
-const modelSelect = document.getElementById('modelSelect');
 const toggleKeyBtn = document.getElementById('toggleKeyBtn');
 const rememberKeyChk = document.getElementById('rememberKeyChk');
 const modeBtns = document.querySelectorAll('.mode-btn');
@@ -114,7 +115,7 @@ document.getElementById('fillKeywordBtn').addEventListener('click', () => {
 });
 
 document.getElementById('clearLogBtn').addEventListener('click', () => {
-  terminalLog.innerHTML = '<div>&gt; [CLEARED] 終端機日誌已清空。</div>';
+  terminalLog.innerHTML = `<div>&gt; [CLEARED] 終端機日誌已清空（固定模型：${FIXED_MODEL_ID}）。</div>`;
 });
 
 function addLog(message, type = 'info') {
@@ -331,8 +332,22 @@ async function checkHIBP(password) {
   }
 }
 
+// 容錯解析 JSON 輸出（防止模型前後夾帶額外空白或 Markdown 標記）
+function parseJsonSafely(rawText) {
+  const trimmed = rawText.trim();
+  try {
+    return JSON.parse(trimmed);
+  } catch (_) {
+    const match = trimmed.match(/\{[\s\S]*\}/);
+    if (match) {
+      return JSON.parse(match[0]);
+    }
+    throw new Error('模型回傳非合法 JSON 格式');
+  }
+}
+
 // ==========================================
-// 5. 呼叫 Groq API 進行轉換與微調
+// 5. 呼叫 Groq API (固定使用 openai/gpt-oss-120b)
 // ==========================================
 async function callGroqPasswordEngine(inputText, trackType, mode, refinement = null) {
   const apiKey = apiKeyInput.value.trim();
@@ -355,8 +370,7 @@ async function callGroqPasswordEngine(inputText, trackType, mode, refinement = n
     userPayload.previous_password = currentPassword;
   }
 
-  const selectedModel = modelSelect.value;
-  addLog(`[API] 封裝私有 System Prompt，呼叫 Groq (${selectedModel}) [mode=${mode}${refinement ? ', refine=' + refinement : ''}]...`);
+  addLog(`[API] 封裝私有 System Prompt，呼叫 Groq 固定模型 [${FIXED_MODEL_ID}] (mode=${mode}${refinement ? ', refine=' + refinement : ''})...`);
 
   try {
     const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -366,7 +380,7 @@ async function callGroqPasswordEngine(inputText, trackType, mode, refinement = n
         'Authorization': `Bearer ${apiKey}`
       },
       body: JSON.stringify({
-        model: selectedModel,
+        model: FIXED_MODEL_ID,
         temperature: refinement ? 0.85 : 0.7,
         response_format: { type: 'json_object' },
         messages: [
@@ -386,14 +400,14 @@ async function callGroqPasswordEngine(inputText, trackType, mode, refinement = n
     const rawContent = data.choices?.[0]?.message?.content;
     if (!rawContent) throw new Error('API 回傳內容為空');
 
-    const parsed = JSON.parse(rawContent);
+    const parsed = parseJsonSafely(rawContent);
     if (!parsed.password) throw new Error('JSON 缺少 password 欄位');
 
     const cleanPassword = String(parsed.password).replace(/\s+/g, '');
     currentPassword = cleanPassword;
     currentMemoryTip = parsed.memory_tip || '請參考下方轉換邏輯記憶此組密碼。';
 
-    addLog(`[SUCCESS] AI 煉丹完成！產出 ${cleanPassword.length} 碼高強度密碼。`);
+    addLog(`[SUCCESS] ${FIXED_MODEL_ID} 煉丹完成！產出 ${cleanPassword.length} 碼高強度密碼。`);
     renderDashboard(cleanPassword, parsed.mode_applied || modeNames[mode], currentMemoryTip, parsed.explanation);
 
     // 啟動本地 HIBP 外洩檢查
@@ -401,7 +415,7 @@ async function callGroqPasswordEngine(inputText, trackType, mode, refinement = n
 
   } catch (error) {
     addLog(`[ERROR] 執行失敗：${error.message}`, 'error');
-    showAlert(`Groq API 呼叫失敗：${error.message}。請確認 API Key 是否正確或稍後再試。`, true);
+    showAlert(`Groq API (${FIXED_MODEL_ID}) 呼叫失敗：${error.message}`, true);
   } finally {
     setLoadingState(false);
   }
@@ -416,7 +430,7 @@ function setLoadingState(isLoading) {
   btns.forEach(b => { if (b) b.disabled = isLoading; });
 
   if (isLoading) {
-    generateBtn.innerHTML = `<span class="animate-pulse">⏳ AI 正在執行語意解析與加密重鑄...</span>`;
+    generateBtn.innerHTML = `<span class="animate-pulse">⏳ ${FIXED_MODEL_ID} 正在執行語意解析與加密重鑄...</span>`;
   } else {
     generateBtn.innerHTML = `<span>⚡ 啟動 AI 煉丹並執行資安驗證 (EXECUTE)</span>`;
   }
